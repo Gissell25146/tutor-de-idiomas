@@ -1,6 +1,6 @@
 // Bel: a little bluebell forest sprite who pops up, chats casually and hides again.
 
-const SVG = `
+export const SVG = `
 <svg viewBox="0 0 200 285" aria-hidden="true">
   <defs>
     <linearGradient id="hatG" x1="0" y1="0" x2="0" y2="1">
@@ -63,35 +63,25 @@ const SVG = `
   </g>
 </svg>`;
 
-export class Buddy {
-  constructor(root) {
-    this.root = root;
-    root.innerHTML = `
-      <div class="buddy-bubble" role="status" aria-live="polite">
-        <button class="buddy-x" title="Cerrar" aria-label="Cerrar">×</button>
-        <div class="buddy-text"></div>
-        <div class="buddy-chips"></div>
-      </div>
-      <button class="buddy-char" title="Hablar con Bel" aria-label="Hablar con Bel">${SVG}</button>`;
-    this.el = root.querySelector('.buddy-char');
-    this.text = root.querySelector('.buddy-text');
-    this.chips = root.querySelector('.buddy-chips');
-    this.mouth = root.querySelector('.mouth');
+// Animated Bel figure inside any element (mouth, moods, states).
+export class Figure {
+  constructor(el) {
+    this.el = el;
+    el.insertAdjacentHTML('beforeend', SVG);
+    this.mouth = el.querySelector('.mouth');
     this.open = 0; this.target = 0; this.mood = 'idle'; this.talking = false;
-    root.querySelector('.buddy-x').onclick = () => this.hide();
-    this.el.onclick = () => this.onPoke?.();
     this._loop = this._loop.bind(this);
     requestAnimationFrame(this._loop);
   }
 
   setMouth(o) {
-    let up = 171, low = 171 + 3 + o * 1.6;
     if (!this.talking && this.open < 0.3) {
       const d = this.mood === 'sad' ? 'M94 175 Q100 170 106 175' : this.mood === 'happy' ? 'M92 170 Q100 180 108 170 Q100 174 92 170 Z' : 'M94 171 Q100 176 106 171';
       this.mouth.setAttribute('d', d);
       this.mouth.setAttribute('fill', this.mood === 'happy' ? '#5a2e2e' : 'none');
       return;
     }
+    const up = 171, low = 174 + o * 1.6;
     this.mouth.setAttribute('fill', '#5a2e2e');
     this.mouth.setAttribute('d', `M93 ${up} Q100 ${up + 1} 107 ${up} Q100 ${low} 93 ${up} Z`);
   }
@@ -111,17 +101,44 @@ export class Buddy {
   setState(state) {
     const c = this.el.classList;
     c.remove('talking', 'listening', 'thinking');
-    if (state) { c.add(state); this.peek(); }
-    else if (!this.holding) { clearTimeout(this._hideT); this._hideT = setTimeout(() => this.hide(), 4500); }
+    if (state) c.add(state);
     this.talking = state === 'talking';
   }
 
   react(mood) {
     this.mood = mood;
     const c = this.el.classList;
-    c.remove('happy', 'sad'); void this.el.offsetWidth; c.add(mood);
+    c.remove('happy', 'sad', 'curious'); void this.el.offsetWidth; c.add(mood);
     clearTimeout(this._moodT);
     this._moodT = setTimeout(() => { c.remove(mood); this.mood = 'idle'; }, 1800);
+  }
+}
+
+export class Buddy {
+  constructor(root) {
+    this.root = root;
+    root.innerHTML = `
+      <div class="buddy-bubble" role="status" aria-live="polite">
+        <button class="buddy-x" title="Cerrar" aria-label="Cerrar">×</button>
+        <div class="buddy-text"></div>
+        <div class="buddy-chips"></div>
+      </div>
+      <button class="buddy-char bel-fig" title="Hablar con Bel" aria-label="Hablar con Bel"></button>`;
+    this.el = root.querySelector('.buddy-char');
+    this.fig = new Figure(this.el);
+    this.text = root.querySelector('.buddy-text');
+    this.chips = root.querySelector('.buddy-chips');
+    root.querySelector('.buddy-x').onclick = () => this.hide();
+    this.el.onclick = () => this.onPoke?.();
+  }
+
+  pulse() { this.fig.pulse(); }
+  react(mood) { this.fig.react(mood); }
+
+  setState(state) {
+    this.fig.setState(state);
+    if (state) this.peek();
+    else if (!this.holding) { clearTimeout(this._hideT); this._hideT = setTimeout(() => this.hide(), 4500); }
   }
 
   // Show a message. chips: [{label, onClick}] ; hold: keep open until closed.

@@ -5,6 +5,7 @@ Página web para aprender idiomas hablando, empezando por **inglés**. Interfaz 
 ## Qué incluye
 
 - 🗣️ **Voz**: Bel, un pequeño espíritu del bosque con sombrero de campanilla, aparece cuando tiene algo que decirte, charla contigo de forma casual (también con voz) y se esconde. Tócala para charlar en inglés, pedir la frase del día o una recomendación.
+- 🌿 **Hablar con Bel**: escena de bosque a pantalla completa. Bel conversa contigo por voz como una amiga, recuerda lo que le contaste y te corrige con cariño. La charla libre usa Claude con tu propia clave de API de Anthropic (se guarda solo en tu navegador, ⚙️ en la escena); sin clave, Bel charla en modo sencillo.
 - 🎯 **Test de nivel** A1–C1 con preguntas de gramática y de escucha.
 - 🎤 **Hablar y calificar pronunciación**: reconoce lo que dices y te da una nota de 0 a 100, marcando cada palabra en verde, amarillo o rojo.
 - 🧩 **Estructura de oraciones**: el orden de las palabras explicado con colores (sujeto, auxiliar, verbo, objeto, lugar, tiempo) y ejercicios para ordenar.

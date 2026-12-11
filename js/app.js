@@ -1,4 +1,5 @@
 import { Buddy } from './avatar.js';
+import { ForestChat } from './chat.js';
 import { speak, listen, stopSpeaking, scorePronunciation, speechSupport } from './speech.js';
 import { LANGUAGES, getLanguage } from './languages/index.js';
 
@@ -180,80 +181,19 @@ routes[''] = () => {
     <div class="row">${LANGUAGES.map(l => `<span class="tile" style="padding:.5rem .9rem;box-shadow:none">${l.flag} ${l.name} ${l.ready ? '' : '<span class="tag" style="margin:0">pronto</span>'}</span>`).join('')}</div>`;
   if (first) {
     store.set('met', true);
-    setTimeout(() => tell('¡Hola! Soy Bel. Si me necesitas, toca mi sombrerito aquí abajo 🌸', { voice: true, chips: [{ label: '¡Hola, Bel! 👋', onClick: () => smallTalkInvite() }, { label: 'Luego hablamos', onClick: () => avatar.hide() }] }), 700);
+    setTimeout(() => tell('¡Hola! Soy Bel. Cuando quieras charlar conmigo, toca mi sombrerito aquí abajo 🌸', { voice: true, chips: [{ label: '¡Hola, Bel! 👋', onClick: () => { avatar.hide(); forest.open(); } }, { label: 'Luego hablamos', onClick: () => avatar.hide() }] }), 700);
   }
 };
 
-// ---- Casual chat with Bel ----
-const SMALL_TALK = [
-  { q: 'How are you today?', es: '¿Cómo estás hoy?', ex: "I'm good, thanks! And you?" },
-  { q: 'What did you have for breakfast?', es: '¿Qué desayunaste?', ex: 'I had coffee and some toast.' },
-  { q: 'Do you like music?', es: '¿Te gusta la música?', ex: 'Yes, I love music. I listen to pop.' },
-  { q: "What's the weather like today?", es: '¿Qué tal el clima hoy?', ex: "It's sunny and a little warm." },
-  { q: 'What do you do on weekends?', es: '¿Qué haces los fines de semana?', ex: 'I usually rest and see my friends.' },
-  { q: 'Do you have any pets?', es: '¿Tienes mascotas?', ex: 'Yes, I have a dog. His name is Max.' },
-  { q: "What's your favorite food?", es: '¿Cuál es tu comida favorita?', ex: 'My favorite food is pizza.' },
-  { q: 'Where would you like to travel?', es: '¿A dónde te gustaría viajar?', ex: "I'd like to travel to Japan." },
-];
-let lastTalk = -1;
-function smallTalk() {
-  let k; do { k = Math.floor(Math.random() * SMALL_TALK.length); } while (k === lastTalk);
-  lastTalk = k;
-  const t = SMALL_TALK[k];
-  const answer = async () => {
-    if (!speechSupport.stt) { tell(speechError(new Error('unsupported')), { chips: [{ label: 'Ok', onClick: () => avatar.hide() }] }); return; }
-    try {
-      avatar.setState('listening');
-      tell('Te escucho… 👂', { hold: true });
-      const res = await listen(lang.speechLang);
-      avatar.setState(null);
-      avatar.react('happy');
-      const nice = pick(['¡Me encanta!', '¡Qué bien!', '¡Te entendí perfecto!', '¡Genial!', '¡Bien dicho!']);
-      tell(`${nice} Dijiste: <i>"${esc(res.transcript)}"</i><br><span class="small muted">Otra forma natural de decirlo:</span><span class="en">${esc(t.ex)}</span>`, {
-        chips: [{ label: '🔊 Escuchar', onClick: () => say(t.ex) }, { label: 'Otra pregunta ✨', onClick: smallTalk }, { label: 'Ya me voy 👋', onClick: () => tell('¡Nos vemos! Aquí estaré 🌿', { ms: 2500 }) }],
-      });
-    } catch (e) {
-      avatar.setState(null);
-      tell(speechError(e), { chips: [{ label: '🎤 Intentar otra vez', onClick: () => answer() }, { label: 'Otra pregunta', onClick: smallTalk }] });
-    }
-  };
-  tell(`Te pregunto algo en inglés 😊<span class="en">${esc(t.q)}</span><span class="small muted">(${esc(t.es)})</span>`, {
-    chips: [
-      { label: '🎤 Responder', onClick: () => answer() },
-      { label: '🔊 Otra vez', onClick: () => say(t.q) },
-      { label: '💡 Ayúdame', onClick: () => tell(`Podrías decir algo así:<span class="en">${esc(t.ex)}</span>`, { chips: [{ label: '🎤 Responder', onClick: () => answer() }, { label: '🔊 Escuchar', onClick: () => say(t.ex) }] }) },
-      { label: 'Otra pregunta', onClick: smallTalk },
-    ],
-  });
-  setTimeout(() => say(t.q), 250);
-}
-function smallTalkInvite() {
-  tell('¡Hola! ¿Charlamos un ratito en inglés? Yo pregunto y tú respondes, sin presión.', {
-    voice: true,
-    chips: [{ label: '¡Sí, dale! 🌼', onClick: smallTalk }, { label: 'Una frase del día', onClick: phraseOfDay }, { label: '¿Qué me recomiendas?', onClick: recommend }, { label: 'Ahora no', onClick: () => avatar.hide() }],
-  });
-}
-function phraseOfDay() {
-  const all = lang.pronunciation.flatMap(p => p.items).filter(([en]) => en.includes(' '));
-  const [en, es] = all[(new Date().getDate() + Math.floor(Math.random() * 5)) % all.length];
-  const again = { label: 'Otra frase', onClick: phraseOfDay };
-  tell(`Frase para hoy:<span class="en">${esc(en)}</span><span class="small muted">${esc(es)}</span>`, {
-    chips: [
-      { label: '🔊 Escuchar', onClick: () => say(en) },
-      { label: '🎤 Repetir', onClick: async () => { const r = await practice(en, null, null); if (r) tell(`¡${r.score}/100! ${r.score >= 85 ? 'Suenas muy natural 🌟' : r.score >= 60 ? 'Muy bien, casi perfecto.' : 'Escúchala otra vez y repite despacito.'}`, { chips: [{ label: '🔊 Escuchar', onClick: () => say(en) }, again] }); } },
-      again,
-    ],
-  });
-  say(en);
-}
-function recommend() {
-  const s = stats();
-  if (!s.level) return tell('Primero hagamos el test de nivel, es cortito y así sé cómo ayudarte 💙', { chips: [{ label: 'Vamos 🎯', onClick: () => { location.hash = '#/test'; } }] });
-  const go = ['A1', 'A2'].includes(s.level) ? ['structure', 'Armar oraciones'] : ['conversations', 'Charlar'];
-  tell(`Con tu nivel <b>${s.level}</b> te recomiendo <b>${go[1]}</b>. ¡Y practicar un poquito cada día!`, { chips: [{ label: 'Ir allá →', onClick: () => { location.hash = '#/' + go[0]; } }] });
-}
-avatar.onPoke = () => (avatar.root.classList.contains('open') ? avatar.hide() : smallTalkInvite());
-routes['smalltalk'] = () => { routes[''](); setTimeout(smallTalk, 200); };
+// ---- Talking with Bel (full-screen forest) ----
+const forest = new ForestChat({
+  getLang: () => lang,
+  getLevel: () => stats().level,
+  rate: () => +rateEl.value,
+  onClose: () => { if (location.hash === '#/smalltalk') history.replaceState(null, '', '#/'); },
+});
+avatar.onPoke = () => { avatar.hide(); forest.open(); };
+routes['smalltalk'] = () => { routes[''](); forest.open(); };
 
 routes['test'] = () => {
   tell('Tranqui, no es un examen 😊 Algunas preguntas tienen audio: toca 🔊 si quieres oírlas otra vez.');
