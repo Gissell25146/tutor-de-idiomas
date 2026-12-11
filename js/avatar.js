@@ -63,54 +63,126 @@ export const SVG = `
   </g>
 </svg>`;
 
-// Animated Bel figure inside any element (mouth, moods, states).
+// Bel from the real 3D render: layered photo (head + body) with calm, natural motion,
+// blinking eyelids, eye glints that look at the user, and a mouth that moves when she talks.
+const BASE = new URL('../assets/', import.meta.url).href;
+const OVERLAY = `
+<svg class="bp-over" viewBox="0 0 380 568" aria-hidden="true">
+  <defs>
+    <linearGradient id="lidG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b4c55"/><stop offset="1" stop-color="#3f6f6c"/></linearGradient>
+    <radialGradient id="blushG"><stop offset="0" stop-color="#ff9aa5" stop-opacity=".55"/><stop offset="1" stop-color="#ff9aa5" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse class="bp-blush" cx="128" cy="276" rx="20" ry="11" fill="url(#blushG)"/>
+  <ellipse class="bp-blush" cx="250" cy="270" rx="20" ry="11" fill="url(#blushG)"/>
+  <g class="bp-glints">
+    <circle cx="146" cy="236" r="4.2" fill="#fff" opacity=".85"/><circle cx="133" cy="254" r="1.8" fill="#fff" opacity=".5"/>
+    <circle cx="242" cy="232" r="4.2" fill="#fff" opacity=".85"/><circle cx="229" cy="250" r="1.8" fill="#fff" opacity=".5"/>
+  </g>
+  <ellipse class="bp-mouth" cx="182" cy="272" rx="8" ry="0" fill="#2a1717"/>
+  <g class="bp-lids">
+    <ellipse class="bp-lid" cx="140" cy="245" rx="25" ry="27" fill="url(#lidG)"/>
+    <ellipse class="bp-lid" cx="235" cy="242" rx="23" ry="25" fill="url(#lidG)"/>
+  </g>
+  <g class="bp-flower" transform="translate(312 24)">
+    <ellipse cx="0" cy="-9" rx="6" ry="9" fill="#a9c6f2"/><ellipse cx="0" cy="-9" rx="6" ry="9" fill="#9dbdee" transform="rotate(72)"/>
+    <ellipse cx="0" cy="-9" rx="6" ry="9" fill="#a9c6f2" transform="rotate(144)"/><ellipse cx="0" cy="-9" rx="6" ry="9" fill="#9dbdee" transform="rotate(216)"/>
+    <ellipse cx="0" cy="-9" rx="6" ry="9" fill="#a9c6f2" transform="rotate(288)"/><circle r="3.6" fill="#e6efb5"/>
+  </g>
+</svg>`;
+
+let pointer = { x: innerWidth / 2, y: innerHeight / 2, t: 0 };
+addEventListener('pointermove', e => { pointer = { x: e.clientX, y: e.clientY, t: performance.now() }; }, { passive: true });
+
 export class Figure {
   constructor(el) {
     this.el = el;
-    el.insertAdjacentHTML('beforeend', SVG);
-    this.mouth = el.querySelector('.mouth');
-    this.open = 0; this.target = 0; this.mood = 'idle'; this.talking = false;
+    el.classList.add('belp');
+    el.insertAdjacentHTML('beforeend', `
+      <div class="bp-shadow"></div>
+      <div class="bp-body"><img src="${BASE}bel-body.png" alt="" draggable="false"></div>
+      <div class="bp-head"><img src="${BASE}bel-head.png" alt="" draggable="false">${OVERLAY}</div>`);
+    this.head = el.querySelector('.bp-head');
+    this.body = el.querySelector('.bp-body');
+    this.mouth = el.querySelector('.bp-mouth');
+    this.lids = [...el.querySelectorAll('.bp-lid')];
+    this.glints = el.querySelector('.bp-glints');
+    this.flower = el.querySelector('.bp-flower');
+    this.blushes = [...el.querySelectorAll('.bp-blush')];
+    this.state = null; this.mood = 'idle';
+    this.open = 0; this.target = 0;
+    this.blink = 0; this.nextBlink = performance.now() + 1500;
+    this.hop = 0; this.gaze = { x: 0, y: 0 };
+    this.seed = Math.random() * 100;
+    this.lids.forEach(l => l.style.transformOrigin = `${l.getAttribute('cx')}px ${+l.getAttribute('cy') - +l.getAttribute('ry')}px`);
     this._loop = this._loop.bind(this);
     requestAnimationFrame(this._loop);
   }
 
-  setMouth(o) {
-    if (!this.talking && this.open < 0.3) {
-      const d = this.mood === 'sad' ? 'M94 175 Q100 170 106 175' : this.mood === 'happy' ? 'M92 170 Q100 180 108 170 Q100 174 92 170 Z' : 'M94 171 Q100 176 106 171';
-      this.mouth.setAttribute('d', d);
-      this.mouth.setAttribute('fill', this.mood === 'happy' ? '#5a2e2e' : 'none');
-      return;
+  _loop(now) {
+    const t = now / 1000 + this.seed;
+    // --- gaze: look at the pointer if it moved recently, otherwise at the viewer with small drifts
+    const r = this.el.getBoundingClientRect();
+    let gx = Math.sin(t * 0.37) * 0.25, gy = Math.sin(t * 0.23) * 0.15;
+    if (now - pointer.t < 4000 && r.width) {
+      gx = Math.max(-1, Math.min(1, (pointer.x - (r.left + r.width / 2)) / (innerWidth / 2)));
+      gy = Math.max(-1, Math.min(1, (pointer.y - (r.top + r.height * 0.4)) / (innerHeight / 2)));
     }
-    const up = 171, low = 174 + o * 1.6;
-    this.mouth.setAttribute('fill', '#5a2e2e');
-    this.mouth.setAttribute('d', `M93 ${up} Q100 ${up + 1} 107 ${up} Q100 ${low} 93 ${up} Z`);
-  }
+    if (this.state === 'listening') { gx *= 0.3; gy = 0.1; }
+    if (this.state === 'thinking') { gx = 0.6; gy = -0.7; }
+    this.gaze.x += (gx - this.gaze.x) * 0.06;
+    this.gaze.y += (gy - this.gaze.y) * 0.06;
 
-  _loop() {
-    if (this.talking) {
-      this.target = Math.max(0, this.target - 0.4);
-      if (Math.random() < 0.18) this.target = 2 + Math.random() * 4;
+    // --- calm idle motion (layered slow sines), talking adds a soft nod
+    const talk = this.state === 'talking';
+    let tilt = Math.sin(t * 0.55) * 1.6 + Math.sin(t * 0.21) * 0.8 + this.gaze.x * 2.2;
+    let hy = Math.sin(t * 1.1) * 1.2 + (talk ? Math.sin(t * 7) * 1.4 : 0);
+    let hx = this.gaze.x * 3;
+    if (this.state === 'listening') tilt += 5;            // curious head tilt
+    if (this.mood === 'sad') { tilt -= 3; hy += 4; }
+    const breathe = 1 + Math.sin(t * 1.6) * 0.012;
+    // hop for happy moments (smooth, decaying)
+    this.hop *= 0.92;
+    const lift = -Math.abs(Math.sin(this.hop * 6)) * this.hop * 14;
+    this.head.style.transform = `translate(${hx}px, ${hy + lift}px) rotate(${tilt}deg)`;
+    this.body.style.transform = `translateY(${lift}px) scale(${1 + (breathe - 1) * 0.5}, ${breathe})`;
+    this.el.style.setProperty('--sway', `${Math.sin(t * 0.4) * 1.2}deg`);
+
+    // --- eyes
+    this.glints.setAttribute('transform', `translate(${this.gaze.x * 4} ${this.gaze.y * 3})`);
+    if (now > this.nextBlink) { this.blinkStart = now; this.nextBlink = now + 2500 + Math.random() * 4000; if (Math.random() < 0.2) this.doubleBlink = now + 260; }
+    if (this.doubleBlink && now > this.doubleBlink) { this.blinkStart = now; this.doubleBlink = 0; }
+    const bt = this.blinkStart ? (now - this.blinkStart) / 170 : 2;
+    const lid = bt < 1 ? Math.sin(bt * Math.PI) : (this.state === 'thinking' ? 0.25 : this.mood === 'happy' ? 0.18 : 0);
+    this.lids.forEach(l => l.style.transform = `scaleY(${lid})`);
+
+    // --- mouth
+    if (talk) {
+      this.target = Math.max(0, this.target - 0.35);
+      if (Math.random() < 0.16) this.target = 2 + Math.random() * 4;
     } else this.target = 0;
-    this.open += (this.target - this.open) * 0.35;
-    this.setMouth(this.open);
+    this.open += (this.target - this.open) * 0.3;
+    this.mouth.setAttribute('ry', (this.open * 1.25).toFixed(2));
+    this.mouth.setAttribute('rx', (7 + this.open * 0.5).toFixed(2));
+
+    // --- flower & blush
+    this.flower.setAttribute('transform', `translate(312 24) scale(1.5) rotate(${Math.sin(t * 0.9) * 10})`);
+    const blush = this.mood === 'happy' ? 1 : 0.55;
+    this.blushes.forEach(b => b.style.opacity = blush);
     requestAnimationFrame(this._loop);
   }
 
-  pulse() { this.target = 4 + Math.random() * 3; }
+  pulse() { this.target = 4 + Math.random() * 2; }
 
   setState(state) {
-    const c = this.el.classList;
-    c.remove('talking', 'listening', 'thinking');
-    if (state) c.add(state);
-    this.talking = state === 'talking';
+    this.state = state;
+    this.el.classList.toggle('listening', state === 'listening');
   }
 
   react(mood) {
-    this.mood = mood;
-    const c = this.el.classList;
-    c.remove('happy', 'sad', 'curious'); void this.el.offsetWidth; c.add(mood);
+    this.mood = mood === 'excited' ? 'happy' : mood;
+    if (this.mood === 'happy') this.hop = 1;
     clearTimeout(this._moodT);
-    this._moodT = setTimeout(() => { c.remove(mood); this.mood = 'idle'; }, 1800);
+    this._moodT = setTimeout(() => { this.mood = 'idle'; }, 2200);
   }
 }
 
@@ -123,7 +195,7 @@ export class Buddy {
         <div class="buddy-text"></div>
         <div class="buddy-chips"></div>
       </div>
-      <button class="buddy-char bel-fig" title="Hablar con Bel" aria-label="Hablar con Bel"></button>`;
+      <button class="buddy-char" title="Hablar con Bel" aria-label="Hablar con Bel"></button>`;
     this.el = root.querySelector('.buddy-char');
     this.fig = new Figure(this.el);
     this.text = root.querySelector('.buddy-text');

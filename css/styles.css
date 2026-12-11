@@ -310,7 +310,7 @@ body.forest-open .buddy { display: none; }
 .f-mode .dot.live { background: #9be57a; box-shadow: 0 0 8px #9be57a; }
 
 .stage { position: absolute; inset: 64px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: calc(14% + 40px); z-index: 2; pointer-events: none; }
-.bel-big { width: min(26vh, 250px); height: min(37vh, 356px); pointer-events: auto; cursor: pointer; filter: drop-shadow(0 18px 24px rgba(0,0,0,.35)); }
+.bel-big { width: min(30vh, 290px); height: min(45vh, 434px); pointer-events: auto; cursor: pointer; filter: drop-shadow(0 18px 24px rgba(0,0,0,.35)); }
 .say-bubble { pointer-events: auto; max-width: min(620px, 88vw); background: rgba(255, 253, 244, .95); color: var(--ink); border-radius: 26px; padding: 1rem 1.3rem; box-shadow: 0 18px 40px -12px rgba(0,0,0,.45); margin-bottom: 1rem; position: relative; text-align: center; }
 .say-bubble:empty, .say-bubble:has(.say-en:empty) { visibility: hidden; }
 .say-bubble::after { content: ""; position: absolute; bottom: -10px; left: 50%; width: 22px; height: 22px; background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: 4px; }
@@ -355,3 +355,15 @@ body.forest-open .buddy { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .forest * { animation: none !important; }
 }
+
+/* ---- Bel (3D render, layered) ---- */
+.belp { position: relative; aspect-ratio: 380 / 568; }
+.belp > div { position: absolute; inset: 0; }
+.belp img, .belp .bp-over { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.belp .bp-head { transform-origin: 54.7% 55%; will-change: transform; }
+.belp .bp-body { transform-origin: 54% 92%; will-change: transform; }
+.belp .bp-shadow { inset: auto 22% 7% 22%; height: 6%; border-radius: 50%; background: radial-gradient(closest-side, rgba(20,35,20,.45), transparent); filter: blur(2px); }
+.belp .bp-lid, .belp .bp-blush { transition: opacity .6s; }
+.belp.listening { filter: drop-shadow(0 0 22px rgba(255, 244, 170, .55)); }
+.buddy-char.belp { aspect-ratio: auto; }
+.buddy-char { width: 120px; height: 180px; }

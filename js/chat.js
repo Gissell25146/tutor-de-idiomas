@@ -105,7 +105,7 @@ export class ForestChat {
           <div class="say-es"></div>
           <div class="say-tip"></div>
         </div>
-        <div class="bel-big bel-fig"></div>
+        <div class="bel-big"></div>
       </div>
 
       <div class="you-said"></div>

@@ -45,6 +45,6 @@ index.html
 css/styles.css
 js/app.js          vistas y navegación
 js/speech.js       voz (TTS), reconocimiento y calificación de pronunciación
-js/avatar.js       Bel, la compañera animada (SVG)
+js/avatar.js       Bel, la compañera animada (render 3D por capas)
 js/languages/      contenido por idioma
 ```
