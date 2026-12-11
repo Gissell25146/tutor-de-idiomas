@@ -1,4 +1,4 @@
-import { Avatar } from './avatar.js';
+import { Buddy } from './avatar.js';
 import { speak, listen, stopSpeaking, scorePronunciation, speechSupport } from './speech.js';
 import { LANGUAGES, getLanguage } from './languages/index.js';
 
@@ -9,8 +9,7 @@ const store = {
 };
 let lang = getLanguage(store.get('lang', 'en'));
 const view = document.getElementById('view');
-const bubble = document.getElementById('bubble');
-const avatar = new Avatar(document.getElementById('tutor'));
+const avatar = new Buddy(document.getElementById('buddy'));
 const rateEl = document.getElementById('rate');
 rateEl.value = store.get('rate', 0.9);
 rateEl.addEventListener('change', () => store.set('rate', +rateEl.value));
@@ -26,7 +25,18 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
-function tell(msg) { bubble.innerHTML = msg; }
+// Bel talks to the learner casually in Spanish; she pops up, then hides again.
+let belVoice = store.get('belVoice', true);
+const plain = html => html.replace(/<span class="en">.*?<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim();
+function tell(msg, opts = {}) {
+  avatar.say(msg, opts);
+  if (opts.voice && belVoice) {
+    speak(plain(msg), {
+      lang: 'es-MX', rate: 1.05, pitch: 1.35,
+      onstart: () => avatar.setState('talking'), onboundary: () => avatar.pulse(), onend: () => avatar.setState(null),
+    }).then(() => { if (opts.thenEn) say(opts.thenEn); });
+  } else if (opts.thenEn) say(opts.thenEn);
+}
 
 function say(text) {
   return speak(text, {
@@ -123,7 +133,7 @@ function quizBlock(questions, onFinish) {
       const k = +b.dataset.k;
       wrap.querySelectorAll('.opt').forEach(x => x.disabled = true);
       wrap.querySelector(`[data-k="${q.answer}"]`).classList.add('correct');
-      if (k === q.answer) { correct++; avatar.react('happy'); tell('¡Correcto! ✨'); }
+      if (k === q.answer) { correct++; avatar.react('happy'); tell(pick(['¡Correcto! ✨', '¡Eso es! 🌟', '¡Muy bien! 🌼']), { ms: 1800 }); }
       else { b.classList.add('wrong'); avatar.react('sad'); tell(`Casi. La respuesta es: <b>${esc(q.options[q.answer])}</b>`); }
       setTimeout(() => { i++; render(); }, 1300);
     });
@@ -137,39 +147,116 @@ const routes = {};
 
 routes[''] = () => {
   const s = stats();
-  const avg = s.attempts ? Math.round(s.scoreSum / s.attempts) : '—';
-  tell(s.level ? `Tu nivel es <b>${s.level}</b>. ¿Practicamos conversación o pronunciación hoy?` : '¡Hola! Soy Lia, tu tutora. Te recomiendo empezar con el <b>test de nivel</b>.');
+  const avg = s.attempts ? Math.round(s.scoreSum / s.attempts) : null;
+  const hour = new Date().getHours();
+  const saludo = hour < 12 ? '¡Buenos días!' : hour < 19 ? '¡Buenas tardes!' : '¡Buenas noches!';
+  const first = !store.get('met', false);
   const tiles = [
-    ['test', '🎯', 'Test de nivel', 'Descubre tu nivel (A1–C1) en 5 minutos, con preguntas de escucha.'],
-    ['structure', '🧩', 'Estructura de oraciones', 'El orden de las palabras explicado con colores y ejercicios para ordenar.'],
-    ['grammar', '📘', 'Gramática', 'Tiempos verbales, artículos, condicionales y más, con mini-quiz.'],
-    ['numbers', '🔢', 'Números', 'Cómo se dicen, ordinales y práctica de escuchar y hablar.'],
-    ['dates', '📅', 'Fechas y hora', 'Días, meses, años, formato EE. UU. vs. Reino Unido y la hora.'],
-    ['conversations', '💬', 'Conversaciones cotidianas', 'Restaurante, aeropuerto, médico… habla tu parte y recibe nota.'],
-    ['pronunciation', '🗣️', 'Pronunciación', 'Sonidos difíciles para hispanohablantes, con calificación.'],
+    ['conversations', '💬', 'Charlar', 'Situaciones de todos los días: el café, el aeropuerto, el médico…'],
+    ['pronunciation', '🗣️', 'Pronunciar', 'Repite conmigo y te digo qué tal sonó cada palabra.'],
+    ['structure', '🧩', 'Armar oraciones', 'El orden de las palabras, con colores y piezas para mover.'],
+    ['grammar', '📘', 'Gramática', 'Explicada fácil, con ejemplos y un mini-juego.'],
+    ['numbers', '🔢', 'Números', 'Escucha, escribe y di números sin trabarte.'],
+    ['dates', '📅', 'Fechas y hora', 'Días, meses, años y cómo decir la hora.'],
+    ['test', '🎯', 'Mi nivel', 'Un test cortito para saber por dónde empezar.'],
   ];
   view.innerHTML = `
-    <div class="card hero">
-      <div style="flex:1;min-width:240px">
-        <h1>Aprende ${esc(lang.name.toLowerCase())} hablando</h1>
-        <p class="muted">Escucha, repite y recibe una nota de pronunciación al instante. Todo en tu navegador.</p>
-        ${s.level ? '' : '<a class="btn accent" href="#/test">Hacer el test de nivel →</a>'}
+    <section class="welcome">
+      <img src="assets/bel.jpg" alt="Bel, un pequeño espíritu del bosque con sombrero de campanilla" />
+      <div>
+        <h1>${saludo} Soy Bel 🌿</h1>
+        <p class="hi">${first ? 'Vivo en el bosque y me encantan los idiomas. Vamos a aprender ' + esc(lang.name.toLowerCase()) + ' juntos, poquito a poco y sin presión.' : s.level ? `Qué gusto verte otra vez. Vas en nivel <b>${s.level}</b>${avg ? ` y tu pronunciación va en <b>${avg}/100</b>` : ''}. ¿Qué te apetece hoy?` : '¡Qué bueno que volviste! ¿Qué te apetece hoy?'}</p>
+        <p class="muted small" style="margin:0">¿Cómo te sientes hoy?</p>
+        <div class="mood">
+          ${s.level ? '<a class="main" href="#/conversations"><span>☕</span>Con ganas de charlar</a>' : '<a class="main" href="#/test"><span>🎯</span>Quiero saber mi nivel</a>'}
+          <a href="#/smalltalk"><span>🌼</span>Hablemos un ratito</a>
+          <a href="#/structure"><span>🌱</span>Empezar desde cero</a>
+        </div>
       </div>
-      <div class="stats">
-        <div class="stat"><b>${s.level || '—'}</b><span>Nivel</span></div>
-        <div class="stat"><b>${avg}</b><span>Pronunciación media</span></div>
-        <div class="stat"><b>${s.attempts}</b><span>Frases practicadas</span></div>
-      </div>
-    </div>
+    </section>
+    <div class="section-title"><h2>Senderos para aprender</h2><span class="muted small">elige el que quieras, no hay orden</span></div>
     <div class="grid">${tiles.map(([r, i, t, d]) => `<a class="tile" href="#/${r}"><div class="ico">${i}</div><h3>${t}</h3><p>${d}</p></a>`).join('')}</div>
-    <div class="card" style="margin-top:1.2rem">
-      <h3>Idiomas</h3>
-      <div class="row">${LANGUAGES.map(l => `<span class="tile" style="padding:.5rem .8rem;box-shadow:none">${l.flag} ${l.name} ${l.ready ? '' : '<span class="tag">próximamente</span>'}</span>`).join('')}</div>
-    </div>`;
+    <div class="section-title"><h2>Idiomas</h2><span class="muted small">empezamos por inglés y vamos sumando</span></div>
+    <div class="row">${LANGUAGES.map(l => `<span class="tile" style="padding:.5rem .9rem;box-shadow:none">${l.flag} ${l.name} ${l.ready ? '' : '<span class="tag" style="margin:0">pronto</span>'}</span>`).join('')}</div>`;
+  if (first) {
+    store.set('met', true);
+    setTimeout(() => tell('¡Hola! Soy Bel. Si me necesitas, toca mi sombrerito aquí abajo 🌸', { voice: true, chips: [{ label: '¡Hola, Bel! 👋', onClick: () => smallTalkInvite() }, { label: 'Luego hablamos', onClick: () => avatar.hide() }] }), 700);
+  }
 };
 
+// ---- Casual chat with Bel ----
+const SMALL_TALK = [
+  { q: 'How are you today?', es: '¿Cómo estás hoy?', ex: "I'm good, thanks! And you?" },
+  { q: 'What did you have for breakfast?', es: '¿Qué desayunaste?', ex: 'I had coffee and some toast.' },
+  { q: 'Do you like music?', es: '¿Te gusta la música?', ex: 'Yes, I love music. I listen to pop.' },
+  { q: "What's the weather like today?", es: '¿Qué tal el clima hoy?', ex: "It's sunny and a little warm." },
+  { q: 'What do you do on weekends?', es: '¿Qué haces los fines de semana?', ex: 'I usually rest and see my friends.' },
+  { q: 'Do you have any pets?', es: '¿Tienes mascotas?', ex: 'Yes, I have a dog. His name is Max.' },
+  { q: "What's your favorite food?", es: '¿Cuál es tu comida favorita?', ex: 'My favorite food is pizza.' },
+  { q: 'Where would you like to travel?', es: '¿A dónde te gustaría viajar?', ex: "I'd like to travel to Japan." },
+];
+let lastTalk = -1;
+function smallTalk() {
+  let k; do { k = Math.floor(Math.random() * SMALL_TALK.length); } while (k === lastTalk);
+  lastTalk = k;
+  const t = SMALL_TALK[k];
+  const answer = async () => {
+    if (!speechSupport.stt) { tell(speechError(new Error('unsupported')), { chips: [{ label: 'Ok', onClick: () => avatar.hide() }] }); return; }
+    try {
+      avatar.setState('listening');
+      tell('Te escucho… 👂', { hold: true });
+      const res = await listen(lang.speechLang);
+      avatar.setState(null);
+      avatar.react('happy');
+      const nice = pick(['¡Me encanta!', '¡Qué bien!', '¡Te entendí perfecto!', '¡Genial!', '¡Bien dicho!']);
+      tell(`${nice} Dijiste: <i>"${esc(res.transcript)}"</i><br><span class="small muted">Otra forma natural de decirlo:</span><span class="en">${esc(t.ex)}</span>`, {
+        chips: [{ label: '🔊 Escuchar', onClick: () => say(t.ex) }, { label: 'Otra pregunta ✨', onClick: smallTalk }, { label: 'Ya me voy 👋', onClick: () => tell('¡Nos vemos! Aquí estaré 🌿', { ms: 2500 }) }],
+      });
+    } catch (e) {
+      avatar.setState(null);
+      tell(speechError(e), { chips: [{ label: '🎤 Intentar otra vez', onClick: () => answer() }, { label: 'Otra pregunta', onClick: smallTalk }] });
+    }
+  };
+  tell(`Te pregunto algo en inglés 😊<span class="en">${esc(t.q)}</span><span class="small muted">(${esc(t.es)})</span>`, {
+    chips: [
+      { label: '🎤 Responder', onClick: () => answer() },
+      { label: '🔊 Otra vez', onClick: () => say(t.q) },
+      { label: '💡 Ayúdame', onClick: () => tell(`Podrías decir algo así:<span class="en">${esc(t.ex)}</span>`, { chips: [{ label: '🎤 Responder', onClick: () => answer() }, { label: '🔊 Escuchar', onClick: () => say(t.ex) }] }) },
+      { label: 'Otra pregunta', onClick: smallTalk },
+    ],
+  });
+  setTimeout(() => say(t.q), 250);
+}
+function smallTalkInvite() {
+  tell('¡Hola! ¿Charlamos un ratito en inglés? Yo pregunto y tú respondes, sin presión.', {
+    voice: true,
+    chips: [{ label: '¡Sí, dale! 🌼', onClick: smallTalk }, { label: 'Una frase del día', onClick: phraseOfDay }, { label: '¿Qué me recomiendas?', onClick: recommend }, { label: 'Ahora no', onClick: () => avatar.hide() }],
+  });
+}
+function phraseOfDay() {
+  const all = lang.pronunciation.flatMap(p => p.items).filter(([en]) => en.includes(' '));
+  const [en, es] = all[(new Date().getDate() + Math.floor(Math.random() * 5)) % all.length];
+  const again = { label: 'Otra frase', onClick: phraseOfDay };
+  tell(`Frase para hoy:<span class="en">${esc(en)}</span><span class="small muted">${esc(es)}</span>`, {
+    chips: [
+      { label: '🔊 Escuchar', onClick: () => say(en) },
+      { label: '🎤 Repetir', onClick: async () => { const r = await practice(en, null, null); if (r) tell(`¡${r.score}/100! ${r.score >= 85 ? 'Suenas muy natural 🌟' : r.score >= 60 ? 'Muy bien, casi perfecto.' : 'Escúchala otra vez y repite despacito.'}`, { chips: [{ label: '🔊 Escuchar', onClick: () => say(en) }, again] }); } },
+      again,
+    ],
+  });
+  say(en);
+}
+function recommend() {
+  const s = stats();
+  if (!s.level) return tell('Primero hagamos el test de nivel, es cortito y así sé cómo ayudarte 💙', { chips: [{ label: 'Vamos 🎯', onClick: () => { location.hash = '#/test'; } }] });
+  const go = ['A1', 'A2'].includes(s.level) ? ['structure', 'Armar oraciones'] : ['conversations', 'Charlar'];
+  tell(`Con tu nivel <b>${s.level}</b> te recomiendo <b>${go[1]}</b>. ¡Y practicar un poquito cada día!`, { chips: [{ label: 'Ir allá →', onClick: () => { location.hash = '#/' + go[0]; } }] });
+}
+avatar.onPoke = () => (avatar.root.classList.contains('open') ? avatar.hide() : smallTalkInvite());
+routes['smalltalk'] = () => { routes[''](); setTimeout(smallTalk, 200); };
+
 routes['test'] = () => {
-  tell('Responde con calma. Algunas preguntas tienen audio: pulsa 🔊 para repetirlo.');
+  tell('Tranqui, no es un examen 😊 Algunas preguntas tienen audio: toca 🔊 si quieres oírlas otra vez.');
   const qs = lang.levelTest;
   const order = ['A1', 'A2', 'B1', 'B2', 'C1'];
   let i = 0; const answers = [];
@@ -184,7 +271,7 @@ routes['test'] = () => {
     const total = answers.filter(Boolean).length;
     const s = stats(); s.level = level; saveStats(s);
     avatar.react('happy');
-    tell(`¡Listo! Tu nivel estimado es <b>${level}</b>.`);
+    tell(`¡Listo! Tu nivel es <b>${level}</b>. ¡Muy bien hecho! 🌟`, { voice: true });
     box.innerHTML = `<div style="text-align:center"><div class="level-badge">${level}</div>
       <p style="margin-top:1rem"><b>${lang.levelInfo[level]}</b></p>
       <p class="muted">${total} de ${qs.length} respuestas correctas.</p>
@@ -214,7 +301,7 @@ routes['test'] = () => {
 
 routes['structure'] = () => {
   const st = lang.structure;
-  tell('Cada color es una parte de la oración. Pulsa 🔊 para escuchar y 🎤 para repetir.');
+  tell('Mira los colores: cada uno es una pieza de la oración. Toca 🔊 para oír y 🎤 para repetir.');
   const seg = ([t, r]) => `<span class="seg ${r}">${esc(t)}<small>${st.legend.find(l => l[0] === r)?.[1] || ''}</small></span>`;
   view.innerHTML = `<a class="back" href="#/">← Inicio</a>
     <div class="card"><h2>Estructura y orden de las oraciones</h2>
@@ -264,7 +351,7 @@ routes['structure'] = () => {
 
 routes['grammar'] = (id) => {
   if (id) return grammarTopic(id);
-  tell('Elige un tema. Cada uno trae explicación, ejemplos con audio y un mini-quiz.');
+  tell('Elige el tema que quieras. Te lo explico fácil y al final jugamos un poquito.');
   const s = stats();
   view.innerHTML = `<a class="back" href="#/">← Inicio</a><div class="card"><h2>Gramática</h2><p class="muted">Explicaciones en español, pensadas para hispanohablantes.</p></div>
     <div class="grid">${lang.grammar.map(g => `<a class="tile" href="#/grammar/${g.id}"><h3>${esc(g.title)}</h3><span class="tag">${g.level}</span> ${s.done['grammar:' + g.id] ? '<span class="tag">✓ hecho</span>' : ''}</a>`).join('')}</div>`;
@@ -282,7 +369,7 @@ function grammarTopic(id) {
 }
 
 routes['numbers'] = () => {
-  tell('Escribe cualquier número para ver cómo se dice, o practica escuchando y hablando.');
+  tell('Escribe cualquier número y te digo cómo suena. ¡O juguemos a adivinar!');
   view.innerHTML = `<a class="back" href="#/">← Inicio</a>
     <div class="card"><h2>Números</h2>${lang.numbersGuide}</div>
     <div class="card"><h3>Conversor</h3>
@@ -331,7 +418,7 @@ routes['numbers'] = () => {
 };
 
 routes['dates'] = () => {
-  tell('Toca cualquier día o mes para escucharlo. Luego practica decir fechas.');
+  tell('Toca un día o un mes para escucharlo. Después practicamos fechas juntos.');
   const today = new Date();
   const iso = today.toISOString().slice(0, 10);
   view.innerHTML = `<a class="back" href="#/">← Inicio</a>
@@ -410,7 +497,7 @@ routes['dates'] = () => {
 
 routes['conversations'] = (id) => {
   if (id) return conversation(id);
-  tell('Elige una situación. Yo hago un papel y tú el otro. 🎭');
+  tell('Elige una situación. Yo hago un papel y tú el otro, ¡como un juego! 🎭');
   const s = stats();
   view.innerHTML = `<a class="back" href="#/">← Inicio</a><div class="card"><h2>Conversaciones cotidianas</h2><p class="muted">Escucha el diálogo completo y luego practícalo: yo digo mis líneas y tú dices las tuyas con el micrófono.</p></div>
     <div class="grid">${lang.conversations.map(c => `<a class="tile" href="#/conversations/${c.id}"><div class="ico">${c.icon}</div><h3>${esc(c.title)}</h3><span class="tag">${c.level}</span> ${s.done['conv:' + c.id] ? '<span class="tag">✓ hecho</span>' : ''}</a>`).join('')}</div>`;
@@ -419,12 +506,12 @@ routes['conversations'] = (id) => {
 function conversation(id) {
   const c = lang.conversations.find(x => x.id === id);
   if (!c) { location.hash = '#/conversations'; return; }
-  tell(`<b>${esc(c.title)}</b>. Pulsa "Escuchar" para oír el diálogo o "Practicar" para hablar tu parte.`);
+  tell(`<b>${esc(c.title)}</b>. Toca "Escuchar" para oír el diálogo, o "Practicar" y hablamos tú y yo.`);
   view.innerHTML = `<a class="back" href="#/conversations">← Conversaciones</a>
     <div class="card"><div class="row"><h2 style="margin:0">${c.icon} ${esc(c.title)}</h2><span class="spacer"></span>
       <button class="btn" id="playAll">🔊 Escuchar</button><button class="btn mic" id="role">🎭 Practicar mi parte</button><button class="btn ghost" id="stop">⏹</button>
       <label class="small"><input type="checkbox" id="showEs" checked /> Traducción</label></div>
-      <div class="dialog" id="dlg" style="margin-top:1rem">${c.lines.map(([who, en, es], k) => `<div class="line ${who}" data-k="${k}"><div class="who">${who === 'A' ? 'Lia' : 'Tú'}</div><div><div class="msg">${esc(en)}<span class="es">${esc(es)}</span></div><div class="row ctrl" style="margin-top:.3rem">${sayBtn(en)}${who === 'B' ? micBtn(en) : ''}</div><div class="result"></div></div></div>`).join('')}</div></div>`;
+      <div class="dialog" id="dlg" style="margin-top:1rem">${c.lines.map(([who, en, es], k) => `<div class="line ${who}" data-k="${k}"><div class="who">${who === 'A' ? 'Bel' : 'Tú'}</div><div><div class="msg">${esc(en)}<span class="es">${esc(es)}</span></div><div class="row ctrl" style="margin-top:.3rem">${sayBtn(en)}${who === 'B' ? micBtn(en) : ''}</div><div class="result"></div></div></div>`).join('')}</div></div>`;
   const dlg = view.querySelector('#dlg');
   view.querySelector('#showEs').onchange = e => dlg.classList.toggle('hide-es', !e.target.checked);
   let run = 0;
@@ -477,7 +564,7 @@ function conversation(id) {
 }
 
 routes['pronunciation'] = () => {
-  tell('Escucha 🔊, repite 🎤 y mira qué palabras salen en verde, amarillo o rojo.');
+  tell('Escucha 🔊, repite 🎤 y te digo qué tal sonó: verde es perfecto, amarillo casi, rojo para repasar.');
   view.innerHTML = `<a class="back" href="#/">← Inicio</a>
     <div class="card"><h2>Pronunciación</h2><p class="muted">Los sonidos que más cuestan a los hispanohablantes. Tu nota se calcula comparando lo que reconoce el micrófono con la frase objetivo.</p>
       <div class="row small"><span class="w-ok">● bien</span><span class="w-near">● casi</span><span class="w-bad">● repasar</span></div></div>
@@ -493,6 +580,7 @@ routes['pronunciation'] = () => {
 function router() {
   stopSpeaking();
   avatar.setState(null);
+  avatar.hide();
   const [, name = '', arg] = location.hash.replace(/^#\/?/, '#/').split('/');
   (routes[name] || routes[''])(arg ? decodeURIComponent(arg) : undefined);
   document.querySelectorAll('.mainnav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#/' + name));
@@ -508,7 +596,11 @@ document.getElementById('menuBtn').onclick = () => document.getElementById('main
 const sup = [];
 if (!speechSupport.tts) sup.push('<span class="warn">Tu navegador no tiene voz (síntesis).</span>');
 if (!speechSupport.stt) sup.push('<span class="warn">Tu navegador no reconoce voz: usa Chrome o Edge para hablar.</span>');
-document.getElementById('support').innerHTML = sup.join('<br>') || '🔊 Voz y 🎤 micrófono disponibles';
+document.getElementById('support').innerHTML = sup.join(' ') || '🔊 Voz y 🎤 micrófono listos';
+const vb = document.getElementById('voiceBtn');
+const paintVoice = () => { vb.classList.toggle('off', !belVoice); vb.textContent = belVoice ? '🔔 Bel habla' : '🔕 Bel callada'; };
+vb.onclick = () => { belVoice = !belVoice; store.set('belVoice', belVoice); paintVoice(); if (belVoice) tell('¡Hola de nuevo! 🌸', { voice: true, ms: 2000 }); else { stopSpeaking(); avatar.hide(); } };
+paintVoice();
 
 window.addEventListener('hashchange', router);
 router();

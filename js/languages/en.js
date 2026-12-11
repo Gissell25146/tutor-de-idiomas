@@ -388,8 +388,8 @@ const conversations = [
   {
     id: 'greetings', title: 'Saludos y presentaciones', icon: '👋', level: 'A1',
     lines: [
-      ['A', "Hi! I'm Lia. What's your name?", '¡Hola! Soy Lia. ¿Cómo te llamas?'],
-      ['B', 'Hi Lia, my name is Sam. Nice to meet you.', 'Hola Lia, me llamo Sam. Mucho gusto.'],
+      ['A', "Hi! I'm Bel. What's your name?", '¡Hola! Soy Bel. ¿Cómo te llamas?'],
+      ['B', 'Hi Bel, my name is Sam. Nice to meet you.', 'Hola Bel, me llamo Sam. Mucho gusto.'],
       ['A', 'Nice to meet you too. Where are you from?', 'Igualmente. ¿De dónde eres?'],
       ['B', "I'm from Colombia. And you?", 'Soy de Colombia. ¿Y tú?'],
       ['A', "I'm from Canada. What do you do?", 'Soy de Canadá. ¿A qué te dedicas?'],

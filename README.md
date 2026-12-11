@@ -1,17 +1,17 @@
-# Lia · Tutor de idiomas con voz
+# Bel · Tutor de idiomas con voz
 
 Página web para aprender idiomas hablando, empezando por **inglés**. Interfaz en español.
 
 ## Qué incluye
 
-- 🗣️ **Voz**: la tutora (Lia, animada) lee frases, diálogos, números y fechas.
+- 🗣️ **Voz**: Bel, un pequeño espíritu del bosque con sombrero de campanilla, aparece cuando tiene algo que decirte, charla contigo de forma casual (también con voz) y se esconde. Tócala para charlar en inglés, pedir la frase del día o una recomendación.
 - 🎯 **Test de nivel** A1–C1 con preguntas de gramática y de escucha.
 - 🎤 **Hablar y calificar pronunciación**: reconoce lo que dices y te da una nota de 0 a 100, marcando cada palabra en verde, amarillo o rojo.
 - 🧩 **Estructura de oraciones**: el orden de las palabras explicado con colores (sujeto, auxiliar, verbo, objeto, lugar, tiempo) y ejercicios para ordenar.
 - 📘 **Gramática**: to be, presente simple y continuo, pasado, futuro, artículos, comparativos, presente perfecto, modales, condicionales, pasiva y preposiciones, cada uno con mini-quiz.
 - 🔢 **Números**: conversor, ordinales, "escucha y escribe" y "di el número".
 - 📅 **Fechas y hora**: días, meses, años, formato EE. UU. vs. Reino Unido, y práctica hablada.
-- 💬 **Conversaciones cotidianas**: saludos, restaurante, direcciones, compras, aeropuerto, médico, teléfono y entrevista de trabajo. Lia dice su parte y tú la tuya.
+- 💬 **Conversaciones cotidianas**: saludos, restaurante, direcciones, compras, aeropuerto, médico, teléfono y entrevista de trabajo. Bel dice su parte y tú la tuya.
 - El progreso se guarda en el navegador (localStorage).
 
 Funciona mejor en **Chrome o Edge** (el reconocimiento de voz usa la Web Speech API; Firefox no lo soporta).
@@ -44,6 +44,6 @@ index.html
 css/styles.css
 js/app.js          vistas y navegación
 js/speech.js       voz (TTS), reconocimiento y calificación de pronunciación
-js/avatar.js       tutora animada en SVG
+js/avatar.js       Bel, la compañera animada (SVG)
 js/languages/      contenido por idioma
 ```

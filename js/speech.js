@@ -24,7 +24,7 @@ export function pickVoice(lang) {
 
 let currentHooks = null;
 
-export function speak(text, { lang = 'en-US', rate = 0.9, onstart, onend, onboundary } = {}) {
+export function speak(text, { lang = 'en-US', rate = 0.9, pitch = 1, onstart, onend, onboundary } = {}) {
   return new Promise(resolve => {
     if (!synth) { resolve(); return; }
     synth.cancel();
@@ -32,6 +32,7 @@ export function speak(text, { lang = 'en-US', rate = 0.9, onstart, onend, onboun
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
     u.rate = rate;
+    u.pitch = pitch;
     const v = pickVoice(lang);
     if (v) u.voice = v;
     currentHooks = { onend };

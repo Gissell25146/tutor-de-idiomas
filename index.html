@@ -3,32 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lia · Tutor de idiomas</title>
+  <title>Bel · Tutor de idiomas</title>
   <meta name="description" content="Tutor de idiomas con voz: test de nivel, pronunciación, gramática, números, fechas y conversaciones." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23ffb547'/><circle cx='36' cy='44' r='7' fill='%23222'/><circle cx='64' cy='44' r='7' fill='%23222'/><path d='M34 64 Q50 78 66 64' stroke='%23222' stroke-width='6' fill='none' stroke-linecap='round'/></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <a href="#/" class="brand">
-      <span class="brand-dot"></span>
-      <span>Lia<small>tutor de idiomas</small></span>
+      <img src="assets/bel.jpg" alt="" class="brand-pic" />
+      <span>Bel<small>tu amiga para aprender idiomas</small></span>
     </a>
     <nav class="mainnav" id="mainnav">
-      <a href="#/test">Test de nivel</a>
-      <a href="#/structure">Oraciones</a>
-      <a href="#/grammar">Gramática</a>
-      <a href="#/numbers">Números</a>
-      <a href="#/dates">Fechas</a>
-      <a href="#/conversations">Conversaciones</a>
-      <a href="#/pronunciation">Pronunciación</a>
+      <a href="#/test">🎯 Mi nivel</a>
+      <a href="#/conversations">💬 Charlar</a>
+      <a href="#/pronunciation">🗣️ Pronunciar</a>
+      <a href="#/structure">🧩 Oraciones</a>
+      <a href="#/grammar">📘 Gramática</a>
+      <a href="#/numbers">🔢 Números</a>
+      <a href="#/dates">📅 Fechas</a>
     </nav>
     <div class="controls">
       <select id="langSelect" aria-label="Idioma"></select>
-      <label class="rate" title="Velocidad de la voz">
+      <button class="pill" id="voiceBtn" title="Voz de Bel">🔔 Bel habla</button>
+      <label class="rate" title="Velocidad de la voz en inglés">
         <span>🐢</span>
         <input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="0.9" />
         <span>🐇</span>
@@ -37,18 +38,13 @@
     </div>
   </header>
 
-  <div class="layout">
-    <aside class="tutor-panel">
-      <div class="tutor" id="tutor"></div>
-      <div class="bubble" id="bubble">¡Hola! Soy Lia. ¿Qué practicamos hoy?</div>
-      <div class="support" id="support"></div>
-    </aside>
-    <main id="view" class="view" tabindex="-1"></main>
-  </div>
+  <main id="view" class="view" tabindex="-1"></main>
 
   <footer class="foot">
-    Funciona mejor en Chrome o Edge (micrófono y voces). Tu progreso se guarda solo en este navegador.
+    <span id="support"></span> · Funciona mejor en Chrome o Edge. Tu progreso se guarda solo en este navegador. 🍂
   </footer>
+
+  <div class="buddy" id="buddy"></div>
 
   <script type="module" src="js/app.js"></script>
 </body>
