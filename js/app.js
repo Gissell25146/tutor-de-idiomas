@@ -1,4 +1,4 @@
-import { Buddy } from './avatar.js';
+import { Buddy, Figure } from './avatar.js';
 import { ForestChat } from './chat.js';
 import { speak, listen, stopSpeaking, scorePronunciation, speechSupport } from './speech.js';
 import { LANGUAGES, getLanguage } from './languages/index.js';
@@ -163,7 +163,7 @@ routes[''] = () => {
   ];
   view.innerHTML = `
     <section class="welcome">
-      <img src="assets/bel.jpg" alt="Bel, un pequeño espíritu del bosque con sombrero de campanilla" />
+      <div class="welcome-bel" title="Hablar con Bel" role="button" aria-label="Hablar con Bel"><div class="wb-fig"></div></div>
       <div>
         <h1>${saludo} Soy Bel 🌿</h1>
         <p class="hi">${first ? 'Vivo en el bosque y me encantan los idiomas. Vamos a aprender ' + esc(lang.name.toLowerCase()) + ' juntos, poquito a poco y sin presión.' : s.level ? `Qué gusto verte otra vez. Vas en nivel <b>${s.level}</b>${avg ? ` y tu pronunciación va en <b>${avg}/100</b>` : ''}. ¿Qué te apetece hoy?` : '¡Qué bueno que volviste! ¿Qué te apetece hoy?'}</p>
@@ -179,6 +179,10 @@ routes[''] = () => {
     <div class="grid">${tiles.map(([r, i, t, d]) => `<a class="tile" href="#/${r}"><div class="ico">${i}</div><h3>${t}</h3><p>${d}</p></a>`).join('')}</div>
     <div class="section-title"><h2>Idiomas</h2><span class="muted small">empezamos por inglés y vamos sumando</span></div>
     <div class="row">${LANGUAGES.map(l => `<span class="tile" style="padding:.5rem .9rem;box-shadow:none">${l.flag} ${l.name} ${l.ready ? '' : '<span class="tag" style="margin:0">pronto</span>'}</span>`).join('')}</div>`;
+  const wb = view.querySelector('.welcome-bel');
+  const wfig = new Figure(wb.querySelector('.wb-fig'));
+  wb.onclick = () => { wfig.react('happy'); setTimeout(() => forest.open(), 450); };
+  view._stop = () => wfig.destroy?.();
   if (first) {
     store.set('met', true);
     setTimeout(() => tell('¡Hola! Soy Bel. Cuando quieras charlar conmigo, toca mi sombrerito aquí abajo 🌸', { voice: true, chips: [{ label: '¡Hola, Bel! 👋', onClick: () => { avatar.hide(); forest.open(); } }, { label: 'Luego hablamos', onClick: () => avatar.hide() }] }), 700);
@@ -541,6 +545,10 @@ const vb = document.getElementById('voiceBtn');
 const paintVoice = () => { vb.classList.toggle('off', !belVoice); vb.textContent = belVoice ? '🔔 Bel habla' : '🔕 Bel callada'; };
 vb.onclick = () => { belVoice = !belVoice; store.set('belVoice', belVoice); paintVoice(); if (belVoice) tell('¡Hola de nuevo! 🌸', { voice: true, ms: 2000 }); else { stopSpeaking(); avatar.hide(); } };
 paintVoice();
+
+// Golden fireflies drifting over the page.
+document.getElementById('sparkles').innerHTML = Array.from({ length: 34 }, () =>
+  `<i style="--x:${Math.random() * 100}%;--y:${Math.random() * 100}%;--s:${2 + Math.random() * 4}px;--d:${5 + Math.random() * 7}s;--o:${-Math.random() * 10}s"></i>`).join('');
 
 window.addEventListener('hashchange', router);
 router();
